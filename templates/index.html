@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Radar</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database database-glow"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery <span>Release Radar</span></h1>
+                    <p class="subtitle">Stay updated with Google Cloud's analytics engine</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div id="fetch-status" class="status-indicator">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Checking for updates...</span>
+                </div>
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <i id="refresh-icon" class="fa-solid fa-rotate"></i>
+                    <span class="btn-text">Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-main">
+            <!-- Left Panel: Feed -->
+            <section class="feed-section">
+                <div class="section-header">
+                    <div class="section-title">
+                        <i class="fa-solid fa-list-check"></i>
+                        <h2>Updates Feed</h2>
+                    </div>
+                    <div class="feed-filters">
+                        <button class="filter-btn active" data-filter="all">All</button>
+                        <button class="filter-btn" data-filter="feature">Features</button>
+                        <button class="filter-btn" data-filter="change">Changes</button>
+                        <button class="filter-btn" data-filter="deprecated">Deprecated</button>
+                    </div>
+                </div>
+                
+                <div id="loader" class="loader-container">
+                    <div class="spinner"></div>
+                    <p>Fetching BigQuery Release Notes...</p>
+                </div>
+
+                <div id="error-container" class="error-container hidden">
+                    <i class="fa-solid fa-circle-exclamation error-icon"></i>
+                    <h3>Failed to load release notes</h3>
+                    <p id="error-message">Unknown error occurred.</p>
+                    <button id="retry-btn" class="btn btn-secondary">
+                        <i class="fa-solid fa-arrows-rotate"></i> Try Again
+                    </button>
+                </div>
+
+                <div id="feed-container" class="feed-container">
+                    <!-- Release notes grouped by date will be inserted here -->
+                </div>
+            </section>
+
+            <!-- Right Panel: Tweet Composer -->
+            <aside class="composer-section">
+                <div class="composer-card">
+                    <div class="composer-header">
+                        <div class="composer-title">
+                            <i class="fa-brands fa-x-twitter twitter-color"></i>
+                            <h2>X / Tweet Composer</h2>
+                        </div>
+                        <span class="composer-badge">Draft</span>
+                    </div>
+
+                    <div class="composer-body">
+                        <!-- Select Prompt (Shown when nothing is selected) -->
+                        <div id="composer-prompt" class="composer-prompt">
+                            <i class="fa-solid fa-arrow-pointer select-arrow-anim"></i>
+                            <h3>No Update Selected</h3>
+                            <p>Select any card from the updates feed to draft and customize a tweet immediately.</p>
+                        </div>
+
+                        <!-- Composer Content (Shown when update is selected) -->
+                        <div id="composer-content" class="composer-content hidden">
+                            <!-- Selected Note Metadata -->
+                            <div class="selected-note-preview">
+                                <div class="preview-meta">
+                                    <span id="selected-type-badge" class="badge">Feature</span>
+                                    <span id="selected-date" class="date-text">June 25, 2026</span>
+                                </div>
+                                <div id="selected-text-preview" class="preview-excerpt">
+                                    Clicking on this card allows you to preview the text content of the selected release note...
+                                </div>
+                            </div>
+
+                            <!-- Template Selector -->
+                            <div class="template-selector">
+                                <label>Tweet Style Template</label>
+                                <div class="template-buttons">
+                                    <button class="template-btn active" data-style="tech">
+                                        <i class="fa-solid fa-code"></i> Tech/Dev
+                                    </button>
+                                    <button class="template-btn" data-style="summary">
+                                        <i class="fa-solid fa-align-left"></i> Summary
+                                    </button>
+                                    <button class="template-btn" data-style="hype">
+                                        <i class="fa-solid fa-fire"></i> Emojis
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Text Area -->
+                            <div class="tweet-box-container">
+                                <textarea id="tweet-textarea" rows="7" placeholder="Draft your tweet here..."></textarea>
+                                <div class="textarea-footer">
+                                    <span id="char-counter" class="char-counter">0 / 280</span>
+                                    <span id="char-warning" class="warning-text hidden">Too long for a standard Tweet!</span>
+                                </div>
+                            </div>
+
+                            <!-- Hashtag Suggestions -->
+                            <div class="hashtag-suggestions">
+                                <span class="label">Quick Tags:</span>
+                                <div class="tags-list">
+                                    <button class="tag-pill" data-tag="#GoogleCloud">#GoogleCloud</button>
+                                    <button class="tag-pill" data-tag="#BigQuery">#BigQuery</button>
+                                    <button class="tag-pill" data-tag="#DataAnalytics">#DataAnalytics</button>
+                                    <button class="tag-pill" data-tag="#GCP">#GCP</button>
+                                </div>
+                            </div>
+
+                            <!-- Share Action -->
+                            <button id="tweet-submit-btn" class="btn btn-twitter btn-full">
+                                <i class="fa-brands fa-x-twitter"></i> Share to X / Twitter
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>BigQuery Release Radar &copy; 2026. Made with Flask, HTML, CSS, and Vanilla JS.</p>
+            <p class="feed-source">Data source: <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">Google Cloud Feed XML</a></p>
+        </footer>
+    </div>
+
+    <!-- Script File -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
